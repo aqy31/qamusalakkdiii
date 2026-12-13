@@ -1026,9 +1026,9 @@
         }
         .sign-outline-box {
             position: absolute;
-            border: 2.5px solid #d97706;
-            background: rgba(251, 191, 36, 0.11);
-            box-shadow: 0 0 0 4px rgba(217, 119, 6, 0.22), 0 6px 20px rgba(217, 119, 6, 0.28);
+            border: 2px solid rgba(217, 119, 6, 0.8);
+            background: rgba(251, 191, 36, 0.04);
+            box-shadow: 0 0 0 2px rgba(217, 119, 6, 0.14), 0 4px 14px rgba(217, 119, 6, 0.16);
             border-radius: 10px;
             pointer-events: none;
             z-index: 3;
@@ -2671,9 +2671,34 @@
                 padding-top: env(safe-area-inset-top, 0px);
                 padding-bottom: env(safe-area-inset-bottom, 0px);
             }
+            #imgModal .modal-header, #imgModal .img-modal-header {
+                padding: 10px 12px !important;
+            }
+            #imgModal #closeImgModal, #imgModal .close-btn {
+                min-width: 44px;
+                min-height: 44px;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+            }
+            #imgModal #imgWrapper {
+                width: 100% !important;
+                max-width: 100vw !important;
+                padding: 6px !important;
+            }
+            #imgModal .book-page-stage {
+                width: 100% !important;
+                max-width: 100% !important;
+            }
+            #imgModal .book-page-stage img {
+                width: 100% !important;
+                height: auto !important;
+                display: block;
+            }
+            .book-page-num-pill { display: none !important; }
         }
         @media (max-width: 600px) {
-            .city-browse-head { min-height: 52px; padding: 10px 12px; gap: 10px; }
+                        .city-browse-head { min-height: 52px; padding: 10px 12px; gap: 10px; }
             .city-browse-ar { font-size: 1.02rem; }
             .city-browse-akk { font-size: 0.92rem; }
             .city-browse-cunei { font-size: 1.5rem; }
@@ -14230,11 +14255,11 @@
             },
             {
                 "id": "labat_vis_242_118",
-                "nameAr": "بلاط",
+                "nameAr": "بلاط ، قصر",
                 "nameAkk": "ekallu",
                 "sumerianReadings": [
                     {
-                        "arabic": "بلاط",
+                        "arabic": "بلاط ، قصر",
                         "sumerian": "AN-AN-DÙL",
                         "cuneiform": "𒀭𒀭𒊨",
                         "labat": "13"
@@ -14253,7 +14278,8 @@
                     }
                 ],
                 "keywords": [
-                    "بلاط"
+                    "بلاط",
+                    "قصر"
                 ]
             },
             {
@@ -71439,7 +71465,7 @@
                                 .bindPopup('<b class="lang-ar">'+entry.nameAr+'</b><b class="lang-en">'+nameEn+'</b>').openPopup();
                             mk.on('click', () => {
                                 detailZoomed = !detailZoomed;
-                                map.flyTo([entry.coordinates.lat, entry.coordinates.lng], detailZoomed ? 11 : 7, { duration: 0.55 });
+                                map.flyTo([entry.coordinates.lat, entry.coordinates.lng], detailZoomed ? 13 : 7, { duration: 0.55 });
                             });
                         } catch (err) {
                             renderOfflineMesopotamiaMap(mapEl, focusCity);
@@ -71594,7 +71620,7 @@
             const pRange = boxes.length > 1
                 ? `p.${boxes[0][0]}–${boxes[boxes.length - 1][0]} (${boxes.length} pages)`
                 : `p.${boxes[0][0]}`;
-            signDisplay.textContent = `${tag}${signLabel ? '  (' + signLabel + ')' : ''}  —  ${pRange}`;
+            signDisplay.textContent = `${tag}${signLabel ? '  (' + signLabel + ')' : ''}`;
             container.innerHTML = '';
             modal.style.display = 'flex';
             lockBackgroundScroll();
@@ -71607,15 +71633,18 @@
 
             const stagesHtml = boxes.map((b, idx) => {
                 const [pno, topPct, leftPct, widthPct, heightPct] = b;
+                const sTop = Math.max(0.5, topPct - 0.7).toFixed(1);
+                const sLeft = Math.max(0.5, leftPct - 0.5).toFixed(1);
+                const sWidth = Math.min(99 - Number(sLeft), widthPct + 1.0).toFixed(1);
+                const sHeight = Math.min(99 - Number(sTop), heightPct + 1.4).toFixed(1);
                 const redOverlay = (subBox && subBox[0] === pno) ? `
-                        <div class="city-sub-outline-box" style="position:absolute; top:${Math.max(0, subBox[1] - 0.5).toFixed(1)}%; left:${Math.max(50, subBox[2] - 1.2).toFixed(1)}%; width:${Math.min(46, subBox[3] + 2.4).toFixed(1)}%; height:${(subBox[4] + 1.0).toFixed(1)}%; border:2px solid #dc2626; background:rgba(220,38,38,0.09); border-radius:4px; pointer-events:none; box-shadow:0 0 0 1px rgba(255,255,255,0.65);">
-                            <span style="position:absolute; right:calc(100% + 6px); top:50%; transform:translateY(-50%); background:#dc2626; color:#fff; font-size:0.65rem; font-weight:700; padding:1px 6px; border-radius:4px; white-space:nowrap; opacity:0.92;">${signLabel}</span>
+                        <div class="city-sub-outline-box" style="position:absolute; top:${Math.max(0.5, subBox[1] - 0.8).toFixed(1)}%; left:${Math.max(48, subBox[2] - 1.4).toFixed(1)}%; width:${Math.min(49, subBox[3] + 2.8).toFixed(1)}%; height:${(subBox[4] + 1.6).toFixed(1)}%; border:1.8px solid rgba(220,38,38,0.85); background:rgba(220,38,38,0.05); border-radius:5px; pointer-events:none; box-shadow:0 0 0 1px rgba(255,255,255,0.45);">
+                            <span style="position:absolute; right:calc(100% + 6px); top:50%; transform:translateY(-50%); background:#dc2626; color:#fff; font-size:0.65rem; font-weight:700; padding:1px 6px; border-radius:4px; white-space:nowrap; opacity:0.9;">${signLabel}</span>
                         </div>` : '';
                 return `
                     <div class="book-page-stage" data-page-idx="${idx}">
-                        <span class="book-page-num-pill">ص ${pno}</span>
-                        <img src="${folder}/${pno}.webp" alt="${tag} p.${pno}" loading="eager">
-                        <div class="sign-outline-box" style="top:${topPct}%; left:${leftPct}%; width:${widthPct}%; height:${heightPct}%;">
+                        <img src="${folder}/${pno}.webp" alt="${tag}" loading="eager">
+                        <div class="sign-outline-box" style="top:${sTop}%; left:${sLeft}%; width:${sWidth}%; height:${sHeight}%;">
                             <span class="sign-outline-tag">${tag}</span>
                         </div>
                         ${redOverlay}
@@ -71977,7 +72006,7 @@
                     } else {
                         activeZoomIdx = idx;
                         const pt = project(city.coordinates.lat, city.coordinates.lng);
-                        centerOnPoint(pt.x, pt.y, 2.8);
+                        centerOnPoint(pt.x, pt.y, 4.5);
                         showCityPopup(city);
                     }
                 });
@@ -72071,7 +72100,7 @@
                             mainMapInstance.flyTo([32.5, 44.5], 6, { duration: 0.65 });
                         } else {
                             activeZoomCityId = city.id;
-                            mainMapInstance.flyTo([city.coordinates.lat, city.coordinates.lng], 10, { duration: 0.65 });
+                            mainMapInstance.flyTo([city.coordinates.lat, city.coordinates.lng], 13, { duration: 0.65 });
                             marker.openPopup();
                         }
                     };
@@ -72189,7 +72218,7 @@
                     'warn'
                 );
             } else {
-                const CACHE_VER = 'labat-mittermayer-offline-v43';
+                const CACHE_VER = 'labat-mittermayer-offline-v45';
                 setBadgeState(
                     isAr ? '⏳ جاري حفظ القاموس للعمل بدون إنترنت...' : '⏳ Saving dictionary for offline use...',
                     'pending'

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'labat-mittermayer-offline-v43';
+const CACHE_NAME = 'labat-mittermayer-offline-v45';
 
 const CRITICAL_ASSETS = [
   './',
