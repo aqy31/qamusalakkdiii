@@ -1,4 +1,5 @@
-const CACHE_NAME = 'labat-mittermayer-offline-v60';
+const CACHE_NAME = 'labat-mittermayer-offline-v61';
+const PAGES_CACHE = 'labat-book-pages-v1';
 
 const CRITICAL_ASSETS = [
   "./",
@@ -111,18 +112,83 @@ self.addEventListener('install', (event) => {
   );
 });
 
+function isBookPage(pathname) {
+  return /\/(pages_l|pages_m|pages_b|pages_cities)\//i.test(pathname);
+}
+
+let _pagesCacheRunning = false;
+
+async function cacheBookPagesWithProgress() {
+  if (_pagesCacheRunning) return;
+  _pagesCacheRunning = true;
+  try {
+    const cache = await caches.open(PAGES_CACHE);
+    const total = BOOK_PAGE_ASSETS.length;
+    let done = 0;
+    const missing = [];
+
+    // Fast check which pages are already permanently cached
+    const existingKeys = await cache.keys();
+    const existingSet = new Set(existingKeys.map((r) => new URL(r.url).pathname));
+    const scopePath = new URL(self.registration.scope).pathname.replace(/\/$/, '');
+
+    for (const url of BOOK_PAGE_ASSETS) {
+      const fullPath = scopePath + url.replace(/^\./, '');
+      if (existingSet.has(fullPath)) {
+        done++;
+      } else {
+        missing.push(url);
+      }
+    }
+
+    const broadcast = async () => {
+      const clients = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+      for (const c of clients) {
+        c.postMessage({ type: 'BOOK_PAGES_PROGRESS', done, total });
+      }
+    };
+
+    await broadcast();
+    if (!missing.length) return;
+
+    const batchSize = 8;
+    for (let i = 0; i < missing.length; i += batchSize) {
+      const slice = missing.slice(i, i + batchSize);
+      await Promise.allSettled(
+        slice.map(async (url) => {
+          try {
+            const resp = await fetch(url);
+            if (resp && resp.ok) {
+              await cache.put(url, resp);
+            }
+          } catch (_) {}
+          done++;
+        })
+      );
+      await broadcast();
+    }
+  } finally {
+    _pagesCacheRunning = false;
+  }
+}
+
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'CACHE_BOOK_PAGES') {
+    event.waitUntil(cacheBookPagesWithProgress());
+  }
+});
+
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
       Promise.all(
         keys
-          .filter((key) => key !== CACHE_NAME)
+          // NEVER delete PAGES_CACHE during code/UI updates so book pages stay offline forever
+          .filter((key) => key !== CACHE_NAME && key !== PAGES_CACHE)
           .map((key) => caches.delete(key))
       )
     ).then(async () => {
       await self.clients.claim();
-      // Background warm-cache of all book pages so offline matches online 100%
-      caches.open(CACHE_NAME).then((cache) => cacheInBatches(cache, BOOK_PAGE_ASSETS, 6)).catch(() => {});
     })
   );
 });
@@ -136,13 +202,14 @@ self.addEventListener('fetch', (event) => {
 
   // Cache-first for all fonts, icons, images, and book pages
   if (isStaticAsset(url.pathname)) {
+    const targetCacheName = isBookPage(url.pathname) ? PAGES_CACHE : CACHE_NAME;
     event.respondWith(
       caches.match(req, { ignoreSearch: true }).then((cached) => {
         if (cached) return cached;
         return fetch(req).then((networkResp) => {
           if (networkResp && (networkResp.ok || networkResp.type === 'opaque')) {
             const copy = networkResp.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(req, copy)).catch(() => {});
+            caches.open(targetCacheName).then((cache) => cache.put(req, copy)).catch(() => {});
           }
           return networkResp;
         });

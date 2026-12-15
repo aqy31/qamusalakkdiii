@@ -548,17 +548,17 @@
             text-underline-offset: 3px;
             padding: 2px 7px;
             border-radius: 6px;
-            border: 1px solid rgba(139, 111, 46, 0.25);
-            background: rgba(139, 111, 46, 0.06);
-            color: var(--gold-dark, #6e5620);
+            border: 1px solid rgba(139, 63, 47, 0.28);
+            background: rgba(139, 63, 47, 0.06);
+            color: var(--red);
             transition: background 0.15s, border-color 0.15s, color 0.15s;
             white-space: nowrap;
             min-height: 28px;
         }
         .ed-lmb-pill:hover {
-            background: rgba(139, 111, 46, 0.15);
-            border-color: var(--gold, #8b6f2e);
-            color: #4a3912;
+            background: rgba(139, 63, 47, 0.14);
+            border-color: var(--red);
+            color: var(--red);
         }
         .ed-lmb-pill.ed-lmb-l {
             color: var(--red);
@@ -72554,11 +72554,32 @@
                     'warn'
                 );
             } else {
-                const CACHE_VER = 'labat-mittermayer-offline-v60';
+                const CACHE_VER = 'labat-mittermayer-offline-v61';
                 setBadgeState(
                     isAr ? '⏳ جاري حفظ القاموس للعمل بدون إنترنت...' : '⏳ Saving dictionary for offline use...',
                     'pending'
                 );
+
+                // Listen for real-time book pages offline caching progress from Service Worker
+                navigator.serviceWorker.addEventListener('message', (ev) => {
+                    const msg = ev && ev.data;
+                    if (!msg || msg.type !== 'BOOK_PAGES_PROGRESS') return;
+                    if (msg.done >= msg.total) {
+                        setBadgeState(
+                            isAr
+                                ? `✅ محفوظ بالكامل مع كل الصور (${msg.total}/${msg.total}) — يعمل أوفلاين!`
+                                : `✅ Fully cached with all pages (${msg.total}/${msg.total}) — works offline!`,
+                            'ok'
+                        );
+                    } else {
+                        setBadgeState(
+                            isAr
+                                ? `⏳ جاري حفظ صور الكتب أوفلاين (${msg.done}/${msg.total})...`
+                                : `⏳ Saving book pages offline (${msg.done}/${msg.total})...`,
+                            'pending'
+                        );
+                    }
+                });
 
                 (async () => {
                     try {
@@ -72573,7 +72594,7 @@
                             showOfflineToast(isAr ? '⏳ جاري حفظ القاموس للعمل بدون إنترنت...' : '⏳ Saving app for offline mode...', false);
                         }
 
-                        await navigator.serviceWorker.register('./sw.js');
+                        const reg = await navigator.serviceWorker.register('./sw.js');
                         await navigator.serviceWorker.ready;
 
                         const coreUrls = [
@@ -72604,15 +72625,30 @@
 
                         if (verified) {
                             setBadgeState(
-                                isAr ? '✅ محفوظ بالكامل — يعمل الآن بدون وايفاي!' : '✅ Fully cached — works offline without Wi-Fi!',
+                                isAr ? '✅ محفوظ بالكامل — جاري التأكد من صور الكتب...' : '✅ Core cached — checking book pages...',
                                 'ok'
                             );
                             if (!hadIndexBefore) {
-                                showOfflineToast(
-                                    isAr ? '✅ تم حفظ القاموس على جهازك — يمكنك الآن إطفاء الواي فاي!' : '✅ App cached offline — you can turn Wi-Fi off now!',
-                                    true
-                                );
+                                showOfflineToast(isAr ? '✅ تم حفظ القاموس! جاري حفظ صور الكتب أوفلاين...' : '✅ Core saved! Caching book pages offline...', false);
                             }
+                        }
+
+                        // Always trigger persistent book page caching while page is open (skips already cached)
+                        const swTarget = navigator.serviceWorker.controller || reg.active || reg.waiting || reg.installing;
+                        if (swTarget && navigator.onLine) {
+                            swTarget.postMessage({ type: 'CACHE_BOOK_PAGES' });
+                        }
+                        if (navigator.onLine === false) {
+                            // Offline: check if pages are cached
+                            caches.open('labat-book-pages-v1').then(async (pc) => {
+                                const keys = await pc.keys();
+                                if (keys.length >= 500) {
+                                    setBadgeState(
+                                        isAr ? `✅ محفوظ بالكامل مع كل الصور (${keys.length}) — وضع أوفلاين` : `✅ Fully cached (${keys.length} pages) — offline mode`,
+                                        'ok'
+                                    );
+                                }
+                            }).catch(() => {});
                         }
                     } catch (err) {
                         setBadgeState(
